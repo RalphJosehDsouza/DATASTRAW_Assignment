@@ -25,6 +25,14 @@ def live_inputs(month):
     return resolve_month(month.year, month.month, history)
 
 
+def following_work(last_day):
+    following = SavedRoster.objects.filter(month=last_day + timedelta(days=1)).first()
+    if following is None:
+        return {}
+    return {day: {d.employee for d in duties} for day, duties in decode(following.duties).items()
+            if day <= last_day + timedelta(days=6)}
+
+
 def get_or_generate(month):
     existing = SavedRoster.objects.filter(month=month).first()
     if existing:

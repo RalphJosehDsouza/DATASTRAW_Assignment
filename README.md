@@ -26,12 +26,22 @@ Open [the monthly roster](http://localhost:8000/), sign in with the staff accoun
 ## Manager workflow
 
 1. **Configure demand and availability.** In Django admin, set brand calendars, process staffing minima, dated or weekday overrides, employee allocations, fixed offs, and approved absences.
-2. **Generate and inspect.** The month page lists daily duties, shortages, and rule violations. Opening an existing month loads its saved assignments. Current staffing rules and absences determine the coverage shown on refresh.
+2. **Generate and inspect.** Open the month dashboard at `/roster/`. Choose a date to inspect the company, a pod, a brand, or a process. Select an employee to open their full monthly calendar. The gap list and publication review cover the entire month with any filter active.
 3. **Repair a gap.** Approve leave for an assigned worker, return to the month, and select **Find cover**. Preview relief for one process or all qualifying gaps at that brand for that day. The preview shows each assignment change and the required, before, and after staff counts. Saving checks availability again.
 4. **Validate and publish.** Select **Validate full month** to review every open process. A clean month can be published immediately. A coverage shortage requires a separate reason for that date and process. An illegal duty or a work streak longer than six days blocks publication.
 5. **Reopen a published month.** **Reopen for editing** unlocks the assignments. Publication history retains the manager, time, accepted counts, and reasons. Publishing again requires a fresh review.
 
 Give reviewer accounts staff login and the saved-roster view permission. Generating also requires the add permission. Editing, publishing, and reopening require the change permission. Catalog edits use the corresponding Django admin permissions.
+
+## Roster views
+
+| View | What it shows |
+| --- | --- |
+| Company | Every employee on the chosen date, with availability, assigned processes, and the number of distinct employees credited to at least one process. |
+| Pod | Employees grouped under their pod and lead, with the same daily headcount and an optional pod filter. |
+| Brand | Each process at the brand, including empty and closed processes. Rows show credited employees, required staff, and a link to find cover for a shortage. |
+| Process | The same coverage counts grouped by process across brands. |
+| Employee | Every date in the month, including assigned duties, approved leave, comp-off, fixed offs, holidays, and unassigned days. A free day required to avoid a seven-day work streak is labeled **Weekly rest**. |
 
 ## Assumptions
 

@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 from hashlib import sha256
 import json
 
@@ -10,21 +10,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from .coverage import Slot
-from .drafts import decode, encode, live_inputs
+from .drafts import decode, encode, following_work, live_inputs
 from .models import BrandProcess, SavedRoster
 from .repairs import candidates, day_report, preview
 
 
 CHANGE = ("roster.view_savedroster", "roster.change_savedroster")
 PREVIEW_SALT = "roster.edit.preview"
-
-
-def following_work(last_day):
-    following = SavedRoster.objects.filter(month=last_day + timedelta(days=1)).first()
-    if following is None:
-        return {}
-    return {day: {d.employee for d in duties} for day, duties in decode(following.duties).items()
-            if day <= last_day + timedelta(days=6)}
 
 
 @require_GET

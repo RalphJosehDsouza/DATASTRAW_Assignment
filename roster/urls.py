@@ -22,6 +22,7 @@ def health(request):
 
 
 urlpatterns = [
+    path("roster/", workspace, name="roster-dashboard"),
     path("rosters/<int:pk>/validate", publication.validate, name="validate-roster"),
     path("rosters/<int:pk>/publish", publication.publish, name="publish-roster"),
     path("rosters/<int:pk>/reopen", publication.reopen, name="reopen-roster"),

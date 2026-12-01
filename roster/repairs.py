@@ -34,7 +34,7 @@ def day_report(inputs, entries, day):
     return validate_day(inputs.demand[day], inputs.eligible_on(day), inputs.unavailable[day], entries[day])
 
 
-def _rest_blocked(inputs, entries, day, person, future):
+def rest_blocked(inputs, entries, day, person, future):
     first = inputs.dates[0]
     def worked(check):
         if check < first:
@@ -69,7 +69,7 @@ def candidates(inputs, entries, day, slot, future=None):
             reason = "assigned to another brand"
         elif slot in current:
             reason = "already assigned to this process"
-        elif _rest_blocked(inputs, entries, day, person, future or {}):
+        elif rest_blocked(inputs, entries, day, person, future or {}):
             reason = "would exceed six consecutive workdays"
         else:
             processes = sorted(s.process for s, c in report.coverage.items()

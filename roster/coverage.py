@@ -30,6 +30,7 @@ class Coverage:
 class Validation:
     coverage: dict[Slot, Coverage]
     violations: dict[Duty, list[str]]
+    credited_workers: dict[Slot, set[str]]
 
 
 def validate_day(demand: dict[Slot, int], eligible: dict[Slot, set[str]],
@@ -58,4 +59,4 @@ def validate_day(demand: dict[Slot, int], eligible: dict[Slot, set[str]],
         if reasons:
             violations[duty] = reasons
     counts = {slot: Coverage(n, len(credited[slot])) for slot, n in demand.items()}
-    return Validation(counts, violations)
+    return Validation(counts, violations, dict(credited))
