@@ -1,79 +1,88 @@
-# DATASTRAW Assignment — Smart Roster Management System
+# DATASTRAW Smart Roster Management System
 
-Django admin provides editable employee, pod, brand, process, qualification, calendar and absence records. Monthly generation uses those records, date-effective eligibility and the previous saved month's last six workdays. The demo assumes six rest days before the first available month. The manager page displays daily duties, shortages and invalid assignments; opening an existing month loads the saved draft.
+A Django application for scheduling employees across brands and processes. A manager can generate a monthly roster, find understaffed process-days, preview relief assignments, and publish the reviewed month.
 
-## First local run (Windows Command Prompt)
+## Run locally on Windows
 
-Build the image, then copy the example and edit the three values for your own PostgreSQL database and local hostname. Keep the database URL unquoted. The owner file is ignored by Git and Docker.
+Use Docker with Linux containers and a PostgreSQL database. The image pins Python 3.13.18 on Debian Trixie. The application pins Django 5.2.19, OR-Tools 9.14.6206, psycopg 3.3.9, Waitress 3.0.2, and WhiteNoise 6.12.0.
 
 ```cmd
 docker build -t datastraw-roster:review .
 copy .env.owner.example .env.owner
 notepad .env.owner
+```
+
+Enter the unquoted PostgreSQL connection URL, a private Django secret key, and the allowed hostnames in `.env.owner`. The example contains placeholders. If an owner file already exists, edit it directly.
+
+```cmd
 docker run --rm --env-file .env.owner datastraw-roster:review python manage.py migrate
 docker run --rm --env-file .env.owner datastraw-roster:review python manage.py seed_demo --demo-id assessment
 docker run --rm -it --env-file .env.owner datastraw-roster:review python manage.py createsuperuser
 docker run --rm --env-file .env.owner -p 8000:8000 datastraw-roster:review
 ```
 
-Open http://localhost:8000/ and sign in with the local owner account. Choose February 2027 and click Generate. For a reviewer account, grant staff login and the required roster permissions. Changes to catalog inputs are reflected when a saved draft is revalidated.
+Open [the monthly roster](http://localhost:8000/), sign in with the staff account, choose February 2027, and select **Generate monthly roster**. Running the seed command again keeps existing catalog edits.
 
-### Try a coverage repair
+## Manager workflow
 
-1. Open a working day in the saved draft. In the admin, record an approved absence for someone assigned that day.
-2. Reopen the month and select **Find cover** on one of the new gaps. The list shows each eligible person's current duties and which processes they can cover at this brand.
-3. Preview cover for one process or all qualifying gaps at this brand. Review the assignments being added or removed and each process's required, before and after counts.
-4. Select **Save roster edit** and reopen the day. The save rechecks current leave, allocations, daily commitments and the six-day work limit before updating the selected date. If someone approves leave for the replacement after preview, the save returns a conflict and the manager can choose again.
+1. **Configure demand and availability.** In Django admin, set brand calendars, process staffing minima, dated or weekday overrides, employee allocations, fixed offs, and approved absences.
+2. **Generate and inspect.** The month page lists daily duties, shortages, and rule violations. Opening an existing month loads its saved assignments. Current staffing rules and absences determine the coverage shown on refresh.
+3. **Repair a gap.** Approve leave for an assigned worker, return to the month, and select **Find cover**. Preview relief for one process or all qualifying gaps at that brand for that day. The preview shows each assignment change and the required, before, and after staff counts. Saving checks availability again.
+4. **Validate and publish.** Select **Validate full month** to review every open process. A clean month can be published immediately. A coverage shortage requires a separate reason for that date and process. An illegal duty or a work streak longer than six days blocks publication.
+5. **Reopen a published month.** **Reopen for editing** unlocks the assignments. Publication history retains the manager, time, accepted counts, and reasons. Publishing again requires a fresh review.
 
-Viewing suggestions requires the view permission on saved rosters. Previewing or saving an edit also requires the change permission.
+Give reviewer accounts staff login and the saved-roster view permission. Generating also requires the add permission. Editing, publishing, and reopening require the change permission. Catalog edits use the corresponding Django admin permissions.
 
-### Publish and reopen a roster
+## Assumptions
 
-Run `python manage.py migrate` in the updated application environment to apply migration 0003. Existing saved months start as drafts. On the month page, select **Validate full month**. The review includes required and credited staff for every open process, even when nobody is assigned.
+| Scheduling decision | Implemented behavior |
+| --- | --- |
+| Unit of work | A person can cover multiple qualified processes at one brand on one date. Each process credits that person once. A person can work at most one brand per day. |
+| Demand precedence | A process calendar overrides its brand calendar. A recurring weekday minimum applies on open days. A dated minimum has final precedence and can explicitly open or close a process. |
+| Rest and absences | Fixed offs and approved absences exclude work. Rest is inferred from days without duties, including leave, comp-off, and all-closed days. The rolling limit is six consecutive working days. The generator reads six dates from the preceding saved month or assumes six days of rest when it is absent. |
+| Demo staffing | The fictional seed contains 32 employees, four pods, 25 brands, and 90 brand/process pairs. Of the 20 brands with one regular owner, 18 close on Sundays and public holidays. The other two have designated relief and process-specific calendars. |
+| Saved assignments | Employee, brand, and process names are keys in saved duties. Keep these names stable while working with a saved month. |
 
-A manager can publish a clean month immediately after review. If coverage is short, enter a reason for each dated process gap. Duty and consecutive-work violations block both publication paths. The server repeats validation on submission and asks for a new review if the underlying roster or coverage changed.
+## Tests and diagnostics
 
-Published duties are locked. **Reopen for editing** preserves the duties and records the manager and time. The publication history displays previous reasons with the staffing counts accepted at that time. Each subsequent publication requires a fresh review. Viewers can validate and inspect history. Managers with both saved-roster view and change permissions can publish and reopen.
+The Docker build checks migration consistency and runs the Django test suite against an isolated SQLite database. To rerun it in the built image:
 
-The seed includes 32 employees, four pods, 25 brands and 90 brand/process pairs. Carry out manual changes using stable employee, brand and process names for this checkpoint; saved duties currently use these names as keys.
-
-## C1 · Target-image test
-
-Build with the Docker Linux engine. Tests live under `roster/tests`. The Dockerfile runs the Django suite after installing the pinned dependencies, as the same non-root user that serves requests. The tests use isolated settings. No Neon URL or owner credentials are required for this gate.
-
-```powershell
-docker build -t datastraw-roster:review .
+```cmd
 docker run --rm datastraw-roster:review python manage.py test roster -v 2
 ```
 
-The suite includes daily coverage, a seven-day solve using the monthly model, timeout handling, probe HTTP behavior and the manager repair workflow. Run the dependency-free tests with `python -m unittest roster.tests.test_coverage roster.tests.test_month_data roster.tests.test_catalog_rules roster.tests.test_repairs -v`. A hand-constructed feasible roster verifies the fixture and validator for 28, 29 and 31 days independently of CP-SAT. The hosted request exercises the full month on the running web instance.
+`GET /health/` checks PostgreSQL connectivity in the deployed application. For a free-host capacity check, set `ROSTER_PROBE_TOKEN` on the service and send it as a bearer token to `POST /ops/solver-probe/?month=2027-02`. Supported months are February and March 2027 and February 2028. The probe runs the monthly solver on a synthetic 32-person catalog and returns solver status, elapsed time, validation results, and Linux process peak memory. The targets are 20 seconds and 400 MiB with zero baseline gaps or violations. Use the manager's Generate action to exercise database-backed scheduling.
 
-## C3 · Hosted capacity decision
+## Assessment questions
 
-Deploy the Dockerfile on Render Free. Set the application DATABASE_URL, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS and a private ROSTER_PROBE_TOKEN as service environment variables. With the token unset the probe is disabled. Open /health/ to check PostgreSQL readiness. Use an actual Render service URL and the owner token in the local environment for the following commands. The public page cannot launch probes anonymously.
+**1. How did you model employees, brands, processes, pods, and their relationships?**
 
-```powershell
-$base = $env:ROSTER_BASE_URL.TrimEnd('/')
-$auth = @{ Authorization = "Bearer $env:ROSTER_PROBE_TOKEN" }
-Invoke-RestMethod "$base/health/"
-foreach ($month in @('2027-02', '2027-03', '2028-02')) {
-    $timer = [Diagnostics.Stopwatch]::StartNew()
-    $result = Invoke-RestMethod -Method Post -Headers $auth -Uri "$base/ops/solver-probe/?month=$month"
-    $timer.Stop()
-    $result | Add-Member -NotePropertyName request_seconds -NotePropertyValue $timer.Elapsed.TotalSeconds
-    $result | ConvertTo-Json -Depth 8
-}
-```
+Each employee belongs to a pod, which can name one of its members as lead. A brand/process pair carries its minimum staffing and calendar override. A dated allocation links an employee to that pair as a regular or relief worker.
 
-Run the warm sequence twice on the same deployment. Save the commit, month, end-to-end request time, returned generator + validation time, CP-SAT time/status, process peak RSS, gaps and invalid entries. The Linux VmHWM measure is the process lifetime high-water mark, including Django; correlate each run with instance memory and any restarts in the host dashboard. A killed request, timeout or missing measurement must be recorded as a failed or incomplete run. Use dashboard evidence for OOM failures that cannot return JSON.
+**2. How does your system generate a roster and determine whether it satisfies the required constraints?**
 
-Project targets are **20 s per warm request and 400 MiB process peak** with zero invalid duties and zero baseline shortages. The response's passes_probe flag checks server time, validation and process peak; check client time, restart count and host memory separately. CP-SAT starts with one worker and a 12 s solver budget. Render documents 0.1 CPU and 512 MB RAM for the free web plan. [Render compute plans](https://render.com/docs/compute-plans)
+CP-SAT chooses eligible assignments across the month, subject to availability, one brand per worker per day, and the consecutive-work limit. It minimizes total missing staff. An independent validator recomputes coverage and violations from the proposed duties before saving them.
 
-The probe generates in memory, does not reset or publish a draft, and returns 409 while another probe is in flight. Its fixed test cases are suitable for comparing builds. A pass measures solver capacity only. At C3 integration repeat through the manager's actual Generate action against database-loaded inputs and verify the saved month by ID and revalidation (R12/R13).
+**3. How did you handle the difference between single-resource brands and brands with multiple employees?**
 
-If too slow, first remove model variables for forced/closed assignments, then solve independent brand groups linked by shared qualifications while retaining all dates in each group. Bound total time across all groups and rerun the same probe. If splitting by time becomes necessary, carry committed boundary days and retain adequate lookahead; independently validate the complete merged month. Timeouts can only return a feasible candidate if independently validated. Never substitute the saved walkthrough fixture for a requested generation. C6 repeats the hosted workflow as a release regression.
+The same allocation model covers both. One qualified owner can cover four processes at their brand on one day. A process with a minimum of two needs two distinct qualified people, even if one of them also covers another process.
 
-## Local database readiness
+**4. What happens when an employee manages all processes for a brand but is unavailable on a required working day?**
 
-Copy `.env.owner.example` to `.env.owner` and supply your own unquoted values. Run `docker run --rm --env-file .env.owner -p 8000:8000 datastraw-roster:review`. A successful request to /health/ returns 200; a failed database query returns 503.
+If Asha's leave is approved, each affected Cedar process loses her staffing credit. A manager can preview which gaps a qualified relief worker would close. Remaining gaps stay visible. Publication requires removal or repair of illegal duties and an acknowledgment for each remaining shortage.
 
+**5. How does your system handle conflicting requirements or insufficient staffing?**
+
+The validator flags cross-brand assignments, duplicates, closed processes, unavailable or unqualified workers, and excessive work streaks. Understaffing is measured separately. A manager can publish with documented shortages only after hard violations are resolved.
+
+**6. Which parts of the process did you automate, and which did you leave under human control? Why?**
+
+The application automates generation, coverage counts, conflict checks, and candidate lookup. Managers set staffing policy, approve leave, select repairs, and take responsibility for publishing with a gap.
+
+**7. If the company doubled its team and brand count, what would you change about your solution?**
+
+I would measure database load time, solver time, and peak memory on the larger catalog. If solving dominates, I would split independent groups of brands that share no qualified employees, solve each group across the full month, and validate the combined roster.
+
+**8. If you had one additional week to work on this, what would you improve first?**
+
+I would add a preview for swapping rest days across a week. It would show which gaps a swap resolves, whose other assignments change, and whether the revised week still meets the rest limit.

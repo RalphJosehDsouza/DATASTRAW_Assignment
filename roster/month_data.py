@@ -2,12 +2,9 @@
 
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from .coverage import Slot
-
-DAY = timedelta(days=1)
-
 
 @dataclass
 class MonthInput:

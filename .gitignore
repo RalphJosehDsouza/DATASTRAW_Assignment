@@ -1,4 +1,19 @@
+# Local configuration
 .env*
 !.env.owner.example
-__pycache__/
+
+# Python environments and bytecode
 .venv/
+__pycache__/
+*.py[cod]
+
+# Django and test output
+/staticfiles/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
