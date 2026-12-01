@@ -5,6 +5,7 @@ from django.urls import path
 from django.views.decorators.http import require_GET
 
 from .probe import probe
+from . import publication
 from .repair_views import gap_candidates, preview_edit, save_edit
 from .workspace import workspace, generate
 
@@ -21,6 +22,9 @@ def health(request):
 
 
 urlpatterns = [
+    path("rosters/<int:pk>/validate", publication.validate, name="validate-roster"),
+    path("rosters/<int:pk>/publish", publication.publish, name="publish-roster"),
+    path("rosters/<int:pk>/reopen", publication.reopen, name="reopen-roster"),
     path("rosters/<int:pk>/gaps/<int:gap_id>/candidates", gap_candidates, name="gap-candidates"),
     path("rosters/<int:pk>/preview", preview_edit, name="preview-edit"),
     path("rosters/<int:pk>/edit", save_edit, name="save-edit"),

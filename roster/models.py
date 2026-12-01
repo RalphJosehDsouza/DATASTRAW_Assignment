@@ -1,12 +1,27 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
 
 class SavedRoster(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+        WITH_GAPS = "published_with_gaps", "Published with gaps"
+
     month = models.DateField(unique=True)
+    status = models.CharField(max_length=24, choices=Status.choices, default=Status.DRAFT)
     duties = models.JSONField()
     solver_status = models.CharField(max_length=30)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class RosterEvent(models.Model):
+    roster = models.ForeignKey(SavedRoster, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    state = models.CharField(max_length=24, choices=SavedRoster.Status.choices)
+    gaps = models.JSONField(default=list)
 
 WEEKDAYS = list(enumerate(("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")))
 CALENDARS = [("daily", "Every day"), ("holiday_off", "Public holidays off"),

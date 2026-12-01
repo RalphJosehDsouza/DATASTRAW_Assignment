@@ -30,6 +30,7 @@ def workspace(request):
         gaps = [(day, brand, process, count, slot_ids[brand, process])
                 for day, brand, process, count in report["shortages"]]
     return render(request, "roster/workspace.html", {
+        "events": draft.events.select_related("actor").order_by("-pk") if draft else (),
         "month": month.strftime("%Y-%m"), "draft":draft, "gaps": gaps,
         "daily_rows": sorted(draft.duties.items()) if draft else [], "report":report, "may_generate":request.user.has_perm("roster.add_savedroster")})
 

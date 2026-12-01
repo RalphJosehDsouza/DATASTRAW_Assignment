@@ -4,8 +4,9 @@ from .coverage import Duty, validate_day
 from .month_data import MonthInput
 
 
-def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]]) -> dict:
+def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]], *, include_coverage=False) -> dict:
     missing, violations = [], []
+    coverage = []
     if set(entries) != set(inputs.dates):
         raise ValueError("A monthly candidate must contain every date, including closed dates")
     streaks = {}
@@ -18,6 +19,9 @@ def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]]) -> dict:
         duties = entries[day]
         report = validate_day(inputs.demand[day], inputs.eligible_on(day), inputs.unavailable[day], duties)
         for slot, counts in report.coverage.items():
+            if include_coverage and counts.required:
+                coverage.append(dict(day=day.isoformat(), brand=slot.brand, process=slot.process,
+                                     required=counts.required, credited=counts.credited))
             if counts.missing:
                 missing.append((day.isoformat(), slot.brand, slot.process, counts.missing))
         for duty, reasons in report.violations.items():
@@ -27,4 +31,7 @@ def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]]) -> dict:
             streaks[employee] = streaks[employee] + 1 if employee in working else 0
             if streaks[employee] > 6:
                 violations.append((day.isoformat(), employee, "consecutive_work"))
-    return {"shortages": missing, "violations": violations}
+    result = {"shortages": missing, "violations": violations}
+    if include_coverage:
+        result["coverage"] = sorted(coverage, key=lambda row: (row["day"], row["brand"], row["process"]))
+    return result

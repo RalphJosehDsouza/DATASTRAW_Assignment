@@ -43,7 +43,7 @@ def gap_candidates(request, pk, gap_id):
     return render(request, "roster/candidates.html", {
         "roster": roster, "day": day.isoformat(), "slot": slot,
         "choices": choices, "excluded": excluded, "counts": current.coverage[slot],
-        "may_edit": request.user.has_perms(CHANGE),
+        "may_edit": roster.status == SavedRoster.Status.DRAFT and request.user.has_perms(CHANGE),
     })
 
 
@@ -54,7 +54,8 @@ def project(roster, params):
     slot = Slot(params["brand"], params["process"])
     change = preview(inputs, entries, day, slot, params["employee"], params["action"],
                      params["scope"], following_work(inputs.dates[-1]))
-    details = [roster.duties[day.isoformat()], encode({day: change.duties}),
+    event = roster.events.order_by("-pk").values_list("pk", flat=True).first()
+    details = [event, roster.duties[day.isoformat()], encode({day: change.duties}),
                [(r.slot.brand, r.slot.process, r.required, r.before, r.after) for r in change.counts]]
     fingerprint = sha256(json.dumps(details, sort_keys=True).encode()).hexdigest()
     return day, change, fingerprint
@@ -64,6 +65,8 @@ def project(roster, params):
 @permission_required(CHANGE, raise_exception=True)
 def preview_edit(request, pk):
     roster = get_object_or_404(SavedRoster, pk=pk)
+    if roster.status != SavedRoster.Status.DRAFT:
+        return HttpResponse("Reopen the roster before editing it.", status=409)
     try:
         params = {key: request.POST[key] for key in ("day", "brand", "process", "employee", "action", "scope")}
         day, change, fingerprint = project(roster, params)
@@ -80,6 +83,8 @@ def preview_edit(request, pk):
 @transaction.atomic
 def save_edit(request, pk):
     roster = get_object_or_404(SavedRoster.objects.select_for_update(), pk=pk)
+    if roster.status != SavedRoster.Status.DRAFT:
+        return HttpResponse("Reopen the roster before editing it.", status=409)
     try:
         signed_pk, actor, params, expected = signing.loads(request.POST.get("preview", ""), salt=PREVIEW_SALT)
     except signing.BadSignature:

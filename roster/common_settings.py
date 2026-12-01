@@ -1,6 +1,8 @@
 from pathlib import Path
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# A fully uncovered 31-day demo can require 90 x 31 individual gap reasons.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "roster",

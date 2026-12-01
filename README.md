@@ -25,7 +25,15 @@ Open http://localhost:8000/ and sign in with the local owner account. Choose Feb
 3. Preview cover for one process or all qualifying gaps at this brand. Review the assignments being added or removed and each process's required, before and after counts.
 4. Select **Save roster edit** and reopen the day. The save rechecks current leave, allocations, daily commitments and the six-day work limit before updating the selected date. If someone approves leave for the replacement after preview, the save returns a conflict and the manager can choose again.
 
-Viewing suggestions requires the view permission on saved rosters. Previewing or saving an edit also requires the change permission. Publication, reopening, explicit generated rest-day labels, five stakeholder views and exact demo reset remain open checkpoints.
+Viewing suggestions requires the view permission on saved rosters. Previewing or saving an edit also requires the change permission.
+
+### Publish and reopen a roster
+
+Run `python manage.py migrate` in the updated application environment to apply migration 0003. Existing saved months start as drafts. On the month page, select **Validate full month**. The review includes required and credited staff for every open process, even when nobody is assigned.
+
+A manager can publish a clean month immediately after review. If coverage is short, enter a reason for each dated process gap. Duty and consecutive-work violations block both publication paths. The server repeats validation on submission and asks for a new review if the underlying roster or coverage changed.
+
+Published duties are locked. **Reopen for editing** preserves the duties and records the manager and time. The publication history displays previous reasons with the staffing counts accepted at that time. Each subsequent publication requires a fresh review. Viewers can validate and inspect history. Managers with both saved-roster view and change permissions can publish and reopen.
 
 The seed includes 32 employees, four pods, 25 brands and 90 brand/process pairs. Carry out manual changes using stable employee, brand and process names for this checkpoint; saved duties currently use these names as keys.
 

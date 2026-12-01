@@ -2,7 +2,7 @@ import os
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
-from .common_settings import DEFAULT_AUTO_FIELD, INSTALLED_APPS, MIDDLEWARE, STATIC_ROOT, STATIC_URL, TEMPLATES
+from .common_settings import DATA_UPLOAD_MAX_NUMBER_FIELDS, DEFAULT_AUTO_FIELD, INSTALLED_APPS, MIDDLEWARE, STATIC_ROOT, STATIC_URL, TEMPLATES
 
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 ALLOWED_HOSTS = [

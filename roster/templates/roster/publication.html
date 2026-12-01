@@ -1,0 +1,22 @@
+{% extends "roster/base.html" %}
+{% block title %}Review monthly roster · DATASTRAW{% endblock %}
+{% block content %}
+<a href="/?month={{ roster.month|date:'Y-m' }}">Back to monthly roster</a>
+<h1>Review {{ roster.month|date:"F Y" }}</h1>
+<p>{{ roster.get_status_display }} · {{ gaps|length }} understaffed process-days · {{ report.violations|length }} rule violations</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if report.violations %}<section><h2>Resolve before publication</h2><ul>
+{% for issue in report.violations %}<li>{{ issue|join:" · " }}</li>{% endfor %}</ul></section>{% endif %}
+{% if roster.status == "draft" and perms.roster.change_savedroster and not report.violations %}
+<form method="post" action="{% url 'publish-roster' roster.pk %}">{% csrf_token %}
+<input type="hidden" name="review" value="{{ review }}">
+{% if gaps %}<section><h2>Reasons for publishing with gaps</h2>
+{% for row in gaps %}<p><label>{{ row.day }} · {{ row.brand }} / {{ row.process }} · {{ row.credited }} of {{ row.required }} staff
+<input required name="reason_{{ forloop.counter0 }}" placeholder="Reason for accepting this gap"></label></p>{% endfor %}
+</section><button>Publish with acknowledged gaps</button>{% else %}<button>Publish clean roster</button>{% endif %}
+</form>{% endif %}
+<details><summary>Coverage for all open processes ({{ report.coverage|length }})</summary>
+<table><thead><tr><th>Date</th><th>Brand / process</th><th>Required</th><th>Credited</th></tr></thead><tbody>
+{% for row in report.coverage %}<tr><td>{{ row.day }}</td><td>{{ row.brand }} / {{ row.process }}</td><td>{{ row.required }}</td><td>{{ row.credited }}</td></tr>{% empty %}<tr><td colspan="4">No staffing required this month.</td></tr>{% endfor %}
+</tbody></table></details>
+{% endblock %}
