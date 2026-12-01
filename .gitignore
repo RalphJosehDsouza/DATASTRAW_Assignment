@@ -1,0 +1,4 @@
+.env*
+!.env.owner.example
+__pycache__/
+.venv/

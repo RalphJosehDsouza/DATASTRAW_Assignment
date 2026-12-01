@@ -1,0 +1,12 @@
+{% extends "roster/base.html" %}
+{% block title %}Preview roster edit · DATASTRAW{% endblock %}
+{% block content %}
+<a href="/?month={{ roster.month|date:'Y-m' }}">Back to monthly roster</a>
+<h1>Preview roster edit</h1><p>{{ day|date:"j M Y" }} · {{ params.brand }}</p>
+<section><h2>Assignments to change</h2><ul>
+{% for d in change.removed %}<li>Remove {{ d.employee }} from {{ d.slot.process }}</li>{% endfor %}
+{% for d in change.added %}<li>Assign {{ d.employee }} to {{ d.slot.process }}</li>{% endfor %}</ul></section>
+<section><h2>Coverage after this edit</h2><table><thead><tr><th>Process</th><th>Required</th><th>Before</th><th>After</th><th>Status</th></tr></thead><tbody>
+{% for row in change.counts %}<tr><td>{{ row.slot.process }}</td><td>{{ row.required }}</td><td>{{ row.before }}</td><td>{{ row.after }}</td><td>{% if row.after < row.required %}Understaffed{% else %}Covered{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+<form method="post" action="{% url 'save-edit' roster.pk %}">{% csrf_token %}<input type="hidden" name="preview" value="{{ token }}"><button>Save roster edit</button></form>
+{% endblock %}

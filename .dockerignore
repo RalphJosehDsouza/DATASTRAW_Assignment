@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!manage.py
+!roster
+!roster/**
+**/__pycache__

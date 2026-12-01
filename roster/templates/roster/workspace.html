@@ -1,0 +1,16 @@
+{% extends "roster/base.html" %}
+{% block content %}
+<header><h1>Monthly roster</h1><a href="/admin/">Manage team and rules</a></header>
+<form method="get"><label for="month">Roster month</label><input id="month" name="month" type="month" value="{{ month }}" required><button>Open month</button></form>
+{% if draft %}<section><h2>Draft · {{ month }}</h2>
+<p>Solver status: {{ draft.solver_status }}. Current validation found {{ report.shortages|length }} understaffed process-days and {{ report.violations|length }} rule violations.</p>
+{% if report.shortages %}<details open><summary>Coverage gaps</summary><ul>{% for day,brand,process,count,gap_id in gaps %}<li>{{ day }} · {{ brand }} / {{ process }} · {{ count }} missing · <a href="{% url 'gap-candidates' draft.pk gap_id %}?day={{ day }}">Find cover</a></li>{% endfor %}</ul></details>{% endif %}
+{% if report.violations %}<details><summary>Rule violations</summary><ul>{% for issue in report.violations %}<li>{{ issue|join:" · " }}</li>{% endfor %}</ul></details>{% endif %}</section>
+<section><h2>Daily assignments</h2>{% for day,rows in daily_rows %}<details><summary>{{ day }} · {{ rows|length }} process assignments</summary><table><thead><tr><th>Employee</th><th>Brand</th><th>Process</th>{% if perms.roster.change_savedroster %}<th>Edit duty</th>{% endif %}</tr></thead><tbody>{% for person,brand,process in rows %}<tr><td>{{ person }}</td><td>{{ brand }}</td><td>{{ process }}</td>{% if perms.roster.change_savedroster %}<td>
+<form method="post" action="{% url 'preview-edit' draft.pk %}">{% csrf_token %}
+<input type="hidden" name="action" value="remove"><input type="hidden" name="scope" value="slot">
+<input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="brand" value="{{ brand }}">
+<input type="hidden" name="process" value="{{ process }}"><input type="hidden" name="employee" value="{{ person }}">
+<button>Preview removal</button></form></td>{% endif %}</tr>{% endfor %}</tbody></table></details>{% endfor %}</section>
+{% else %}<section><h2>{{ month }}</h2><p>This month has no saved draft.</p>{% if may_generate %}<form method="post" action="/rosters/generate">{% csrf_token %}<input type="hidden" name="month" value="{{ month }}"><button>Generate monthly roster</button></form>{% endif %}</section>{% endif %}
+{% endblock %}

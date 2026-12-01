@@ -1,0 +1,18 @@
+{% extends "roster/base.html" %}
+{% block title %}Find cover · DATASTRAW{% endblock %}
+{% block content %}
+<a href="/?month={{ roster.month|date:'Y-m' }}">Back to monthly roster</a>
+<h1>Find cover for {{ slot.brand }} / {{ slot.process }}</h1>
+<p>{{ day }} · {{ counts.credited }} of {{ counts.required }} required staff assigned.</p>
+{% for choice in choices %}
+<section><h2>{{ choice.employee }}</h2>
+<p>Current duties: {{ choice.current|join:", "|default:"Unassigned" }}. Can cover: {{ choice.processes|join:", " }}.</p>
+{% if may_edit %}<form method="post" action="{% url 'preview-edit' roster.pk %}">{% csrf_token %}
+<input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="brand" value="{{ slot.brand }}"><input type="hidden" name="process" value="{{ slot.process }}">
+<input type="hidden" name="employee" value="{{ choice.employee }}"><input type="hidden" name="action" value="cover">
+<label>Apply cover to <select name="scope"><option value="slot">{{ slot.process }} only</option>{% if choice.processes|length > 1 %}<option value="brand">All {{ choice.processes|length }} qualifying gaps at {{ slot.brand }}</option>{% endif %}</select></label>
+<button>Preview cover</button></form>{% endif %}</section>
+{% empty %}<p>No eligible worker is free for this gap.</p>
+{% if perms.roster.change_allocation %}<a href="{% url 'admin:roster_allocation_changelist' %}">Review relief allocations</a>{% endif %}{% endfor %}
+{% if excluded %}<section><h2>Availability checks</h2><ul>{% for reason in excluded %}<li>{{ reason }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}
