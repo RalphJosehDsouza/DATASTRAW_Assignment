@@ -3,6 +3,21 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 
+class RestPolicy(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    leave_counts = models.BooleanField("Approved leave counts toward weekly rest", default=True,
+        help_text="Includes comp-off. Each Monday–Sunday week requires one rest day. "
+                  "The maximum work streak is six days.")
+
+    class Meta:
+        verbose_name = "organization rest policy"
+        verbose_name_plural = "organization rest policy"
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_rest_policy")]
+
+    def __str__(self):
+        return "Organization weekly rest"
+
+
 class SavedRoster(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"

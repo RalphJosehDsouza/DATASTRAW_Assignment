@@ -14,7 +14,7 @@ class MonthCandidate:
 
 
 def generate_month(inputs: MonthInput, budget_seconds: float = 12) -> MonthCandidate:
-    """Jointly schedule dates. One off per rolling seven dates implies weekly rest."""
+    """Minimize shortages subject to availability, weekly rest and rolling work limits."""
     from ortools.sat.python import cp_model
 
     model = cp_model.CpModel()
@@ -50,8 +50,14 @@ def generate_month(inputs: MonthInput, budget_seconds: float = 12) -> MonthCandi
         if len(inputs.history[employee]) != 6:
             raise ValueError("Supply six committed history days for every worker")
         sequence = [int(v) for v in inputs.history[employee]] + flags
-        for start in range(len(flags)):
+        sequence.extend(int(employee in inputs.future_work[day]) for day in sorted(inputs.future_work))
+        for start in range(len(sequence) - 6):
             model.add(sum(sequence[start:start + 7]) <= 6)
+        by_date = dict(zip(inputs.dates, flags))
+        for _, rest_dates in inputs.separate_rest_weeks(employee):
+            worked = [by_date[d] if d in by_date else int(inputs.boundary_worked(d, employee))
+                      for d in rest_dates]
+            model.add(sum(worked) <= len(worked) - 1)
     model.minimize(sum(missing))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = budget_seconds

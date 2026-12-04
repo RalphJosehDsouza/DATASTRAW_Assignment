@@ -63,7 +63,8 @@ Give reviewer accounts staff login and the saved-roster view permission. Generat
 | --- | --- |
 | Unit of work | A person can cover multiple qualified processes at one brand on one date. Each process credits that person once. A person can work at most one brand per day. |
 | Demand precedence | A process calendar overrides its brand calendar. A recurring weekday minimum applies on open days. A dated minimum has final precedence and can explicitly open or close a process. |
-| Rest and absences | Fixed offs and approved absences exclude work. Rest is inferred from days without duties, including leave, comp-off, and all-closed days. The rolling limit is six consecutive working days. The generator reads six dates from the preceding saved month or assumes six days of rest when it is absent. |
+| Weekly rest | Each Monday–Sunday week requires one day of rest. Under **Organization rest policy** in Django admin, approved leave and comp-off count by default. Turn the setting off to require a separate rest day when one is available. A fully absent week is exempt. A fixed off or a day when every allocated process is closed can still supply rest during leave. |
+| Month boundaries | Every non-working day breaks the six-day work streak. Generation, validation and repairs check adjacent saved duties. The demo assumes six non-working dates before the first saved month. Unsaved future dates remain available for rest, subject to known absences. |
 | Demo staffing | The fictional seed contains 32 employees, four pods, 25 brands, and 90 brand/process pairs. Of the 20 brands with one regular owner, 18 close on Sundays and public holidays. The other two have designated relief and process-specific calendars. |
 | Saved assignments | Employee, brand, and process names are keys in saved duties. Keep these names stable while working with a saved month. |
 

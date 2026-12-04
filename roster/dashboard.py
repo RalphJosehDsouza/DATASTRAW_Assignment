@@ -2,9 +2,8 @@
 from collections import defaultdict
 
 from .coverage import Slot
-from .drafts import following_work
 from .models import Absence, Brand, Employee, Holiday, Pod, Process
-from .repairs import day_report, rest_blocked
+from .repairs import day_report, rest_conflict
 
 
 VIEWS = ("company", "pod", "brand", "process", "employee")
@@ -40,7 +39,6 @@ def people_rows(inputs, entries, days, people):
             if event.starts <= day <= event.ends:
                 absences[event.employee_id, day].append(event.get_kind_display())
     holidays = dict(Holiday.objects.filter(day__range=(days[0], days[-1])).values_list("day", "name"))
-    future = following_work(inputs.dates[-1])
     rows = []
     for day in days:
         report = day_report(inputs, entries, day)
@@ -60,7 +58,7 @@ def people_rows(inputs, entries, days, people):
                 allocated = [slot for slot, names in eligible.items() if person.name in names]
                 if allocated and not any(inputs.demand[day][slot] for slot in allocated):
                     labels.append("Holiday" if day in holidays else "Closed")
-                elif rest_blocked(inputs, entries, day, person.name, future):
+                elif rest_conflict(inputs, entries, day, person.name):
                     labels.append("Weekly rest")
                 else:
                     labels.append("Available / unassigned")

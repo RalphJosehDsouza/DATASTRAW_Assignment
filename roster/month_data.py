@@ -1,10 +1,15 @@
 """Resolved scheduling inputs for generation and validation; synthetic probe fixture."""
 
 from calendar import monthrange
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from .coverage import Slot
+
+
+def week_dates(day):
+    monday = day - timedelta(days=day.weekday())
+    return [monday + timedelta(days=i) for i in range(7)]
 
 @dataclass
 class MonthInput:
@@ -16,9 +21,28 @@ class MonthInput:
     # Committed days immediately before the month, oldest first.
     history: dict[str, tuple[bool, ...]]
     daily_eligible: dict[date, dict[Slot, set[str]]] | None = None
+    no_rest_credit: dict[date, set[str]] = field(default_factory=dict)
+    future_work: dict[date, set[str]] = field(default_factory=dict)
 
     def eligible_on(self, day: date) -> dict[Slot, set[str]]:
         return self.eligible if self.daily_eligible is None else self.daily_eligible[day]
+
+    def boundary_worked(self, day, employee):
+        if day < self.dates[0]:
+            return self.history[employee][(day - self.dates[0]).days]
+        return employee in self.future_work.get(day, ())
+
+    def separate_rest_weeks(self, employee):
+        """Weeks where approved absence removes a possible rest date."""
+        mondays = {d - timedelta(days=d.weekday()) for d, names in self.no_rest_credit.items()
+                   if employee in names}
+        for monday in sorted(mondays):
+            days = week_dates(monday)
+            if days[-1] < self.dates[0] or monday > self.dates[-1]:
+                continue
+            allowed = [d for d in days if employee not in self.no_rest_credit.get(d, ())]
+            if allowed:
+                yield monday, allowed
 
 
 def benchmark_month(year: int, month: int) -> MonthInput:

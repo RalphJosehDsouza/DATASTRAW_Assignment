@@ -22,7 +22,9 @@ def live_inputs(month):
     worked = {day: {row[0] for row in previous.duties[day]} if previous else set() for day in boundary}
     people = Employee.objects.values_list("name", flat=True)
     history = {p: tuple(p in worked[day] for day in boundary) for p in people}
-    return resolve_month(month.year, month.month, history)
+    inputs = resolve_month(month.year, month.month, history)
+    inputs.future_work = following_work(inputs.dates[-1])
+    return inputs
 
 
 def following_work(last_day):

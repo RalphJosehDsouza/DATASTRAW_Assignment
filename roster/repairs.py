@@ -34,8 +34,11 @@ def day_report(inputs, entries, day):
     return validate_day(inputs.demand[day], inputs.eligible_on(day), inputs.unavailable[day], entries[day])
 
 
-def rest_blocked(inputs, entries, day, person, future):
+def rest_conflict(inputs, entries, day, person, future=None):
     first = inputs.dates[0]
+    if future is None:
+        future = inputs.future_work
+
     def worked(check):
         if check < first:
             return inputs.history[person][(check - first).days]
@@ -49,7 +52,13 @@ def rest_blocked(inputs, entries, day, person, future):
             if not worked(day + timedelta(days=offset * direction)):
                 break
             consecutive += 1
-    return consecutive > 6
+    if consecutive > 6:
+        return "would exceed six consecutive workdays"
+    if inputs.no_rest_credit:
+        for _, rest_dates in inputs.separate_rest_weeks(person):
+            if day in rest_dates and all(d == day or worked(d) for d in rest_dates):
+                return "would lose their weekly rest"
+    return ""
 
 
 def candidates(inputs, entries, day, slot, future=None):
@@ -69,8 +78,8 @@ def candidates(inputs, entries, day, slot, future=None):
             reason = "assigned to another brand"
         elif slot in current:
             reason = "already assigned to this process"
-        elif rest_blocked(inputs, entries, day, person, future or {}):
-            reason = "would exceed six consecutive workdays"
+        elif conflict := rest_conflict(inputs, entries, day, person, future):
+            reason = conflict
         else:
             processes = sorted(s.process for s, c in report.coverage.items()
                                if c.missing and s.brand == slot.brand and s not in current

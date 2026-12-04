@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from .coverage import Slot
-from .drafts import decode, encode, following_work, live_inputs
+from .drafts import decode, encode, live_inputs
 from .models import BrandProcess, SavedRoster
 from .repairs import candidates, day_report, preview
 
@@ -28,7 +28,7 @@ def gap_candidates(request, pk, gap_id):
     try:
         day = date.fromisoformat(request.GET.get("day", ""))
         inputs, entries = live_inputs(roster.month), decode(roster.duties)
-        choices, excluded = candidates(inputs, entries, day, slot, following_work(inputs.dates[-1]))
+        choices, excluded = candidates(inputs, entries, day, slot)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     current = day_report(inputs, entries, day)
@@ -44,8 +44,7 @@ def project(roster, params):
     entries = decode(roster.duties)
     inputs = live_inputs(roster.month)
     slot = Slot(params["brand"], params["process"])
-    change = preview(inputs, entries, day, slot, params["employee"], params["action"],
-                     params["scope"], following_work(inputs.dates[-1]))
+    change = preview(inputs, entries, day, slot, params["employee"], params["action"], params["scope"])
     event = roster.events.order_by("-pk").values_list("pk", flat=True).first()
     details = [event, roster.duties[day.isoformat()], encode({day: change.duties}),
                [(r.slot.brand, r.slot.process, r.required, r.before, r.after) for r in change.counts]]

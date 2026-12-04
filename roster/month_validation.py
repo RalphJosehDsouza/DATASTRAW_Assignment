@@ -31,6 +31,18 @@ def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]], *, inclu
             streaks[employee] = streaks[employee] + 1 if employee in working else 0
             if streaks[employee] > 6:
                 violations.append((day.isoformat(), employee, "consecutive_work"))
+    for day, working in sorted(inputs.future_work.items()):
+        for employee in inputs.employees:
+            streaks[employee] = streaks[employee] + 1 if employee in working else 0
+            if streaks[employee] > 6:
+                violations.append((day.isoformat(), employee, "consecutive_work"))
+    if inputs.no_rest_credit:
+        working_by_day = {day: {d.employee for d in duties} for day, duties in entries.items()}
+        for employee in sorted(inputs.employees):
+            for monday, rest_dates in inputs.separate_rest_weeks(employee):
+                if all(employee in working_by_day[d] if d in entries else inputs.boundary_worked(d, employee)
+                       for d in rest_dates):
+                    violations.append((monday.isoformat(), employee, "weekly_rest"))
     result = {"shortages": missing, "violations": violations}
     if include_coverage:
         result["coverage"] = sorted(coverage, key=lambda row: (row["day"], row["brand"], row["process"]))
