@@ -4,6 +4,7 @@
 <a href="/?month={{ roster.month|date:'Y-m' }}">Back to monthly roster</a>
 <h1>Preview roster edit</h1><p>{{ day|date:"j M Y" }} · {{ params.brand }}</p>
 <section><h2>Assignments to change</h2><ul>
+{% if change.prefers_off %}<li>{{ params.employee }} would work on their preferred day off.</li>{% endif %}
 {% for d in change.removed %}<li>Remove {{ d.employee }} from {{ d.slot.process }}</li>{% endfor %}
 {% for d in change.added %}<li>Assign {{ d.employee }} to {{ d.slot.process }}</li>{% endfor %}</ul></section>
 <section><h2>Coverage after this edit</h2><table><thead><tr><th>Process</th><th>Required</th><th>Before</th><th>After</th><th>Status</th></tr></thead><tbody>

@@ -6,6 +6,7 @@
 <p>{{ day }} · {{ counts.credited }} of {{ counts.required }} required staff assigned.</p>
 {% for choice in choices %}
 <section><h2>{{ choice.employee }}</h2>
+{% if choice.prefers_off %}<p>This is {{ choice.employee }}’s preferred day off.</p>{% endif %}
 <p>Current duties: {{ choice.current|join:", "|default:"Unassigned" }}. Can cover: {{ choice.processes|join:", " }}.</p>
 {% if may_edit %}<form method="post" action="{% url 'preview-edit' roster.pk %}">{% csrf_token %}
 <input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="brand" value="{{ slot.brand }}"><input type="hidden" name="process" value="{{ slot.process }}">

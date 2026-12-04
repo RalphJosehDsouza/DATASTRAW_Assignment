@@ -46,4 +46,4 @@ class MonthFixtureTests(unittest.TestCase):
                         team = sorted(inputs.eligible[slot])[:n]
                     duties.extend(Duty(e, slot) for e in team)
                 rows[day] = duties
-            self.assertEqual(validate_month(inputs, rows), {"violations": [], "shortages": []})
+            self.assertEqual(validate_month(inputs, rows), {"violations": [], "shortages": [], "warnings": []})

@@ -10,6 +10,7 @@ class Candidate:
     employee: str
     current: list[str]
     processes: list[str]
+    prefers_off: bool
 
 
 @dataclass
@@ -26,6 +27,7 @@ class Change:
     added: list[Duty]
     removed: list[Duty]
     counts: list[ProcessCount]
+    prefers_off: bool
 
 
 def day_report(inputs, entries, day):
@@ -84,7 +86,8 @@ def candidates(inputs, entries, day, slot, future=None):
             processes = sorted(s.process for s, c in report.coverage.items()
                                if c.missing and s.brand == slot.brand and s not in current
                                and person in eligible.get(s, ()))
-            choices.append(Candidate(person, sorted(s.process for s in current), processes))
+            choices.append(Candidate(person, sorted(s.process for s in current), processes,
+                                     inputs.prefers_off(person, day)))
             continue
         excluded.append(f"{person} is {reason}" if not reason.startswith("would") else f"{person} {reason}")
     if not eligible.get(slot):
@@ -132,4 +135,4 @@ def preview(inputs, entries, day, slot, employee, action, scope, future=None):
         return report.coverage[s].credited if s in report.coverage else 0
     counts = [ProcessCount(s, inputs.demand[day].get(s, 0), credit(before, s), credit(after, s))
               for s in sorted(relevant)]
-    return Change(sorted(updated), added, removed, counts)
+    return Change(sorted(updated), added, removed, counts, bool(added) and inputs.prefers_off(employee, day))

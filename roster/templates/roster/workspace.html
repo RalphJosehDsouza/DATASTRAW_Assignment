@@ -26,6 +26,7 @@
   {% if report.violations %}<details><summary>Rule violations</summary><ul>
     {% for issue in report.violations %}<li>{{ issue|join:" · " }}</li>{% endfor %}
   </ul></details>{% endif %}
+  {% include "roster/preferred_off_warnings.html" %}
   {% if events %}<details><summary>Publication history</summary>
     {% for event in events %}<p>{{ event.get_state_display }} · {{ event.actor.get_username }} · {{ event.created_at|date:"Y-m-d H:i T" }}</p>
     {% if event.gaps %}<ul>{% for gap in event.gaps %}<li>{{ gap.day }} · {{ gap.brand }} / {{ gap.process }} · {{ gap.credited }}/{{ gap.required }} · {{ gap.reason }}</li>{% endfor %}</ul>{% endif %}{% endfor %}

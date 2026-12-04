@@ -1,0 +1,5 @@
+{% if report.warnings %}
+<details><summary>Preferred days off worked ({{ report.warnings|length }})</summary>
+  <ul>{% for day, employee in report.warnings %}<li>{{ day }} · {{ employee }}</li>{% endfor %}</ul>
+</details>
+{% endif %}

@@ -35,6 +35,21 @@ class PublicationTests(TestCase):
     def gap(self):
         return DateMinimum.objects.create(slot=self.slot, day=self.day, minimum=1)
 
+    def test_preferred_off_warning_once_for_two_processes_allows_clean_publication(self):
+        worker = Employee.objects.create(name="Asha", pod=Pod.objects.create(name="North"), preferred_off=0)
+        extra = BrandProcess.objects.create(brand=self.slot.brand, process=Process.objects.create(name="ACC"), minimum=0)
+        for slot in (self.slot, extra):
+            DateMinimum.objects.create(slot=slot, day=self.day, minimum=1)
+            Allocation.objects.create(slot=slot, employee=worker, starts=self.day, role="regular")
+        self.roster.duties[self.day.isoformat()] = [["Asha", "Cedar", "CS"], ["Asha", "Cedar", "ACC"]]
+        self.roster.save()
+        response = self.post("validate-roster")
+        self.assertEqual(response.context["report"]["warnings"], [("2027-02-01", "Asha")])
+        self.assertContains(response, "Preferred days off")
+        self.assertContains(self.client.get("/roster/?month=2027-02"), "Preferred days off")
+        self.assertEqual(self.post("publish-roster", review=response.context["review"]).status_code, 302)
+        self.assertEqual(self.roster.events.get().state, "published")
+
     def test_clean_publish_edit_lock_and_idempotent_reopen(self):
         original = self.roster.duties.copy()
         self.assertEqual(self.post("publish-roster", review=self.review()).status_code, 302)

@@ -27,7 +27,7 @@ class ProcessAdmin(admin.ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ("name", "pod", "fixed_off")
+    list_display = ("name", "pod", "fixed_off", "preferred_off")
     list_filter = ("pod",)
     search_fields = ("name",)
     inlines = (AllocationInline,)

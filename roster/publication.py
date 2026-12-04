@@ -21,7 +21,7 @@ def review_month(roster, actor):
     report = validate_month(live_inputs(roster.month), decode(roster.duties), include_coverage=True)
     gaps = [row for row in report["coverage"] if row["credited"] < row["required"]]
     event = roster.events.order_by("-pk").values_list("pk", flat=True).first()
-    payload = json.dumps([roster.pk, actor.pk, event, roster.duties, report["coverage"], report["violations"]],
+    payload = json.dumps([roster.pk, actor.pk, event, roster.duties, report["coverage"], report["violations"], report["warnings"]],
                          sort_keys=True, separators=(",", ":"))
     return {"roster": roster, "report": report, "gaps": gaps,
             "review": Signer(salt="roster.publication").signature(payload)}

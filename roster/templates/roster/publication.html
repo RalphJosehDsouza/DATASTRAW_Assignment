@@ -5,6 +5,7 @@
 <h1>Review {{ roster.month|date:"F Y" }}</h1>
 <p>{{ roster.get_status_display }} · {{ gaps|length }} understaffed process-days · {{ report.violations|length }} rule violations</p>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% include "roster/preferred_off_warnings.html" %}
 {% if report.violations %}<section><h2>Resolve before publication</h2><ul>
 {% for issue in report.violations %}<li>{{ issue|join:" · " }}</li>{% endfor %}</ul></section>{% endif %}
 {% if roster.status == "draft" and perms.roster.change_savedroster and not report.violations %}

@@ -41,7 +41,9 @@ def write_catalog(*, restore=False):
     staff = {}
     leads = {}
     for name, pod, off in people:
-        staff[name] = write(Employee, name=name, defaults={"pod": pods[pod], "fixed_off": off})
+        staff[name] = write(Employee, name=name, defaults={
+            "pod": pods[pod], "fixed_off": off, "preferred_off": 6 if name == "Dev" else None,
+        })
         leads.setdefault(pod, staff[name])
     for name, pod in pods.items():
         if restore or not pod.lead_id:

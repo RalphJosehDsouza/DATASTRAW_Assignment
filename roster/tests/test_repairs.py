@@ -30,10 +30,13 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(self.rows[self.day], self.original)
 
     def test_partial_qualification_keeps_other_shortages_visible(self):
+        self.data.preferred_off["Dev"] = self.day.weekday()
+        self.assertTrue(self.choices()[0][0].prefers_off)
         for slot in self.slots:
             if slot != self.slot:
                 self.data.eligible[slot].remove("Dev")
         change = preview(self.data, self.rows, self.day, self.slot, "Dev", "cover", "brand")
+        self.assertTrue(change.prefers_off)
         self.assertEqual(change.added, [Duty("Dev", self.slot)])
         self.assertEqual(sum(r.after < r.required for r in change.counts), 3)
         self.assertEqual(change.removed, [Duty("Asha", self.slot)])

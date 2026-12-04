@@ -15,7 +15,9 @@ def resolve_month(year, month, history):
     start = week_dates(days[0])[0] if strict else days[0]
     end = week_dates(days[-1])[-1] if strict else days[-1]
     context = [start + timedelta(days=i) for i in range((end - start).days + 1)]
-    employees = dict(Employee.objects.values_list("name", "fixed_off"))
+    employee_rules = list(Employee.objects.values_list("name", "fixed_off", "preferred_off"))
+    employees = {name: fixed for name, fixed, _ in employee_rules}
+    preferred_off = {name: preferred for name, _, preferred in employee_rules if preferred is not None}
     if set(history) != set(employees) or any(len(v) != 6 for v in history.values()):
         raise ValueError("Six opening work indicators are required per employee")
     rows = list(BrandProcess.objects.select_related("brand", "process"))
@@ -54,4 +56,4 @@ def resolve_month(year, month, history):
                 if not allocated or any(demand[day][s] for s in allocated):
                     no_credit[day].add(name)
     return MonthInput(days, set(employees), demand, eligible, unavailable, history, daily_eligible,
-                      no_rest_credit=dict(no_credit))
+                      no_rest_credit=dict(no_credit), preferred_off=preferred_off)

@@ -21,6 +21,7 @@ def generate_month(inputs: MonthInput, budget_seconds: float = 12) -> MonthCandi
     choices = {}
     work = defaultdict(list)
     missing = []
+    worked_preferred_off = []
     for day in inputs.dates:
         by_employee_brand = defaultdict(list)
         for slot, required in inputs.demand[day].items():
@@ -46,6 +47,8 @@ def generate_month(inputs: MonthInput, budget_seconds: float = 12) -> MonthCandi
             worked = model.new_bool_var(f"w_{employee}_{day.day}")
             model.add(sum(by_employee[employee]) == worked)
             work[employee].append(worked)
+            if inputs.prefers_off(employee, day) and by_employee[employee]:
+                worked_preferred_off.append(worked)
     for employee, flags in work.items():
         if len(inputs.history[employee]) != 6:
             raise ValueError("Supply six committed history days for every worker")
@@ -58,7 +61,9 @@ def generate_month(inputs: MonthInput, budget_seconds: float = 12) -> MonthCandi
             worked = [by_date[d] if d in by_date else int(inputs.boundary_worked(d, employee))
                       for d in rest_dates]
             model.add(sum(worked) <= len(worked) - 1)
-    model.minimize(sum(missing))
+    # One uncovered position costs more than every possible preference conflict combined.
+    coverage_weight = len(worked_preferred_off) + 1
+    model.minimize(coverage_weight * sum(missing) + sum(worked_preferred_off))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = budget_seconds
     solver.parameters.num_search_workers = 1

@@ -6,6 +6,7 @@ from .month_data import MonthInput
 
 def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]], *, include_coverage=False) -> dict:
     missing, violations = [], []
+    warnings = []
     coverage = []
     if set(entries) != set(inputs.dates):
         raise ValueError("A monthly candidate must contain every date, including closed dates")
@@ -27,6 +28,7 @@ def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]], *, inclu
         for duty, reasons in report.violations.items():
             violations.append((day.isoformat(), duty.employee, duty.slot.brand, duty.slot.process, reasons))
         working = {d.employee for d in duties}
+        warnings.extend((day.isoformat(), name) for name in sorted(working) if inputs.prefers_off(name, day))
         for employee in inputs.employees:
             streaks[employee] = streaks[employee] + 1 if employee in working else 0
             if streaks[employee] > 6:
@@ -43,7 +45,7 @@ def validate_month(inputs: MonthInput, entries: dict[date, list[Duty]], *, inclu
                 if all(employee in working_by_day[d] if d in entries else inputs.boundary_worked(d, employee)
                        for d in rest_dates):
                     violations.append((monday.isoformat(), employee, "weekly_rest"))
-    result = {"shortages": missing, "violations": violations}
+    result = {"shortages": missing, "violations": violations, "warnings": warnings}
     if include_coverage:
         result["coverage"] = sorted(coverage, key=lambda row: (row["day"], row["brand"], row["process"]))
     return result

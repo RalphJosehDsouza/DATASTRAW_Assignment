@@ -59,6 +59,10 @@ class Employee(models.Model):
     name = models.CharField(max_length=100, unique=True)
     pod = models.ForeignKey("roster.Pod", on_delete=models.PROTECT)
     fixed_off = models.PositiveSmallIntegerField(choices=WEEKDAYS, null=True, blank=True)
+    preferred_off = models.PositiveSmallIntegerField(
+        "Preferred weekday off", choices=WEEKDAYS, null=True, blank=True,
+        help_text="The scheduler tries to keep this day free when coverage permits.",
+    )
 
     def clean(self):
         if self.pk and self.led_pods.exclude(pk=self.pod_id).exists():

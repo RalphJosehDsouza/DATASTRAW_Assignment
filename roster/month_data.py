@@ -23,6 +23,10 @@ class MonthInput:
     daily_eligible: dict[date, dict[Slot, set[str]]] | None = None
     no_rest_credit: dict[date, set[str]] = field(default_factory=dict)
     future_work: dict[date, set[str]] = field(default_factory=dict)
+    preferred_off: dict[str, int] = field(default_factory=dict)
+
+    def prefers_off(self, employee, day):
+        return self.preferred_off.get(employee) == day.weekday()
 
     def eligible_on(self, day: date) -> dict[Slot, set[str]]:
         return self.eligible if self.daily_eligible is None else self.daily_eligible[day]

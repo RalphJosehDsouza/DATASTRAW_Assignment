@@ -46,7 +46,7 @@ def project(roster, params):
     slot = Slot(params["brand"], params["process"])
     change = preview(inputs, entries, day, slot, params["employee"], params["action"], params["scope"])
     event = roster.events.order_by("-pk").values_list("pk", flat=True).first()
-    details = [event, roster.duties[day.isoformat()], encode({day: change.duties}),
+    details = [event, roster.duties[day.isoformat()], encode({day: change.duties}), change.prefers_off,
                [(r.slot.brand, r.slot.process, r.required, r.before, r.after) for r in change.counts]]
     fingerprint = sha256(json.dumps(details, sort_keys=True).encode()).hexdigest()
     return day, change, fingerprint
