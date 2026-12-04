@@ -23,6 +23,20 @@ docker run --rm --env-file .env.owner -p 8000:8000 datastraw-roster:review
 
 Open [the monthly roster](http://localhost:8000/), sign in with the staff account, choose February 2027, and select **Generate monthly roster**. Running the seed command again keeps existing catalog edits.
 
+### Restore the assessment walkthrough
+
+Use a dedicated fictional assessment database. Between reviews, the owner can restore February 2027 from the checked-in assignments. Run this from Windows CMD with the owner environment file pointed at that database.
+
+```cmd
+docker run --rm --env-file .env.owner -e ROSTER_DEMO_MODE=assessment datastraw-roster:review python manage.py reset_demo --demo-id assessment
+```
+
+The command restores the seeded catalog defaults and regular and relief allocations. It clears recurring minima on the seeded processes, February overrides and extra holidays, and the February portions of temporary demo allocations and absences. It replaces February's saved duties and publication history with a draft. Other saved months and reviewer accounts are preserved. Shared catalog defaults apply wherever those records are used.
+
+The owner command loads explicit assignments from [the February fixture](roster/demo/february_2027.csv). Each row lists the dates on which a named employee covers one brand/process pair. After saving, the command independently validates coverage and rest, then verifies a checksum of the draft status, assignments, holidays and daily employee states. A mismatch rolls back the transaction.
+
+**Walkthrough for Monday, 8 February.** Open Cedar to see Asha covering four processes. Kite CS has Ben and Cy, and Dev is free. Approve leave for Asha on that date, open Cedar’s CS gap and preview Dev for all qualifying gaps. Save the edit and check that all four Cedar processes return to 1/1 while Kite CS remains at 2/2.
+
 ## Manager workflow
 
 1. **Configure demand and availability.** In Django admin, set brand calendars, process staffing minima, dated or weekday overrides, employee allocations, fixed offs, and approved absences.
